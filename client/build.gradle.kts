@@ -11,6 +11,10 @@ javafx {
 dependencies {
     implementation(project(":core"))
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.0")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.0")
+    testImplementation(platform("org.junit:junit-bom:5.10.2"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.processResources {
@@ -18,5 +22,13 @@ tasks.processResources {
 }
 
 application {
+    mainClass.set("ru.nstu.labs.client.remote.RemoteWarehouseApp")
+}
+
+tasks.register<JavaExec>("runLegacy") {
+    group = "application"
+    description = "Запускает локальное окно ЛР4."
+    classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("ru.nstu.labs.client.App")
 }
+
