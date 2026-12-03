@@ -1,7 +1,6 @@
-//реализуем тут Serializer для бинарного форматика через ObjectOutputStream и ObjectInputStream 
-//save записывет объект StorageData ПОТОКОМ БАЙтов (WriteObject))
-//load проверяет на пустоту как всегда, читает объект и версию чекает 
-
+// реализуем тут Serializer для бинарного форматика через ObjectOutputStream и ObjectInputStream
+// save записывет объект StorageData ПОТОКОМ БАЙтов (WriteObject))
+// load проверяет на пустоту как всегда, читает объект и версию чекает
 
 package ru.nstu.labs.core.serialization;
 
@@ -71,6 +70,16 @@ public class BinaryBatchSerializer implements Serializer<StorageData> {
         headerVersion = 1;
       }
       try (ObjectInputStream ois = new ObjectInputStream(raw)) {
+        // BIN теперь принимается и по HTTP. Разрешены только классы формата склада.
+        ois.setObjectInputFilter(
+            ObjectInputFilter.Config.createFilter(
+                "maxdepth=20;maxrefs=500000;maxarray=100000;maxbytes=10000000;"
+                    + "ru.nstu.labs.core.serialization.StorageData;ru.nstu.labs.core.model.Batch;"
+                    + "ru.nstu.labs.core.model.ArchivedBatch;ru.nstu.labs.core.model.ImportedBatch;"
+                    + "java.util.ArrayList;java.util.Collections$UnmodifiableList;"
+                    + "java.util.Collections$UnmodifiableCollection;"
+                    + "java.util.Collections$UnmodifiableRandomAccessList;"
+                    + "java.lang.Object;java.lang.String;java.time.Ser;java.time.LocalDate;!*"));
         Object obj = ois.readObject();
         if (!(obj instanceof StorageData data)) {
           throw new SerializationException(

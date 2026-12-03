@@ -6,14 +6,12 @@ plugins {
 
 dependencies {
     implementation(project(":core"))
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-web:3.2.4")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// Отключаем поиск main-класса, пока серверный модуль не наполнен кодом
 tasks.bootJar {
-    enabled = false
+    archiveClassifier.set("boot")
 }
 
-tasks.jar {
-    enabled = true
-}

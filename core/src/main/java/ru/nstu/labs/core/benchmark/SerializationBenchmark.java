@@ -1,12 +1,10 @@
-//тут мы тупо генерируем 10к партий
-//сохранаем и загружаем тут по 5 раз в джейсон или бинарник
-//считаем размер и время
-//создаем таблицу, которая показывает кнопка бенчмарк лр3 в нашей проге
-
+// тут мы тупо генерируем 10к партий
+// сохранаем и загружаем тут по 5 раз в джейсон или бинарник
+// считаем размер и время
+// создаем таблицу, которая показывает кнопка бенчмарк лр3 в нашей проге
 
 package ru.nstu.labs.core.benchmark;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -45,7 +43,8 @@ public class SerializationBenchmark {
     }
   }
 
-  public record BenchmarkResult(String format, long fileSizeBytes, double avgSaveMs, double avgLoadMs) {}
+  public record BenchmarkResult(
+      String format, long fileSizeBytes, double avgSaveMs, double avgLoadMs) {}
 
   public static BenchmarkResult runBenchmark(
       Serializer<StorageData> serializer, StorageData data, Path file, int runs) throws Exception {
@@ -76,17 +75,30 @@ public class SerializationBenchmark {
   private static String formatReport(BenchmarkResult json, BenchmarkResult bin) {
     StringBuilder sb = new StringBuilder();
     sb.append("=== СРАВНИТЕЛЬНЫЙ БЕНЧМАРК СЕРИАЛИЗАЦИИ (N = 10 000, 5 прогонов) ===\n\n");
-    sb.append(String.format("%-10s | %-16s | %-18s | %-18s\n", "Формат", "Размер файла", "Время сохранения", "Время загрузки"));
-    sb.append("-----------------------------------------------------------------------------------\n");
-    sb.append(String.format("%-10s | %-12.2f KB | %-15.2f ms | %-15.2f ms\n",
-        json.format(), json.fileSizeBytes() / 1024.0, json.avgSaveMs(), json.avgLoadMs()));
-    sb.append(String.format("%-10s | %-12.2f KB | %-15.2f ms | %-15.2f ms\n",
-        bin.format(), bin.fileSizeBytes() / 1024.0, bin.avgSaveMs(), bin.avgLoadMs()));
-    sb.append("-----------------------------------------------------------------------------------\n\n");
+    sb.append(
+        String.format(
+            "%-10s | %-16s | %-18s | %-18s\n",
+            "Формат", "Размер файла", "Время сохранения", "Время загрузки"));
+    sb.append(
+        "-----------------------------------------------------------------------------------\n");
+    sb.append(
+        String.format(
+            "%-10s | %-12.2f KB | %-15.2f ms | %-15.2f ms\n",
+            json.format(), json.fileSizeBytes() / 1024.0, json.avgSaveMs(), json.avgLoadMs()));
+    sb.append(
+        String.format(
+            "%-10s | %-12.2f KB | %-15.2f ms | %-15.2f ms\n",
+            bin.format(), bin.fileSizeBytes() / 1024.0, bin.avgSaveMs(), bin.avgLoadMs()));
+    sb.append(
+        "-----------------------------------------------------------------------------------\n\n");
 
     double ratio = (double) json.fileSizeBytes() / bin.fileSizeBytes();
-    sb.append(String.format("Вывод: Бинарный формат занимает в %.2f раз меньше места на диске\n", ratio));
-    sb.append(String.format("и загружается в %.2f раз быстрее текстового JSON.\n", json.avgLoadMs() / bin.avgLoadMs()));
+    sb.append(
+        String.format("Вывод: Бинарный формат занимает в %.2f раз меньше места на диске\n", ratio));
+    sb.append(
+        String.format(
+            "и загружается в %.2f раз быстрее текстового JSON.\n",
+            json.avgLoadMs() / bin.avgLoadMs()));
     return sb.toString();
   }
 
@@ -96,11 +108,31 @@ public class SerializationBenchmark {
     for (int i = 0; i < count; i++) {
       String sku = String.format("SKU-%06d", i);
       if (i % 5 == 0) {
-        list.add(new ArchivedBatch(sku, "Архив номенклатура " + i, 10 + (i % 50), "A-" + (i % 100), base.plusDays(i % 30)));
+        list.add(
+            new ArchivedBatch(
+                sku,
+                "Архив номенклатура " + i,
+                10 + (i % 50),
+                "A-" + (i % 100),
+                base.plusDays(i % 30)));
       } else if (i % 3 == 0) {
-        list.add(new ImportedBatch(sku, "Импорт номенклатура " + i, 50 + (i % 200), "B-" + (i % 100), base.plusDays(i % 30), "Китай", "8471607000"));
+        list.add(
+            new ImportedBatch(
+                sku,
+                "Импорт номенклатура " + i,
+                50 + (i % 200),
+                "B-" + (i % 100),
+                base.plusDays(i % 30),
+                "Китай",
+                "8471607000"));
       } else {
-        list.add(new Batch(sku, "Базовая номенклатура " + i, 100 + (i % 500), "C-" + (i % 100), base.plusDays(i % 30)));
+        list.add(
+            new Batch(
+                sku,
+                "Базовая номенклатура " + i,
+                100 + (i % 500),
+                "C-" + (i % 100),
+                base.plusDays(i % 30)));
       }
     }
     return list;

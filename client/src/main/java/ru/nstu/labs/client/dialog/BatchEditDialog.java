@@ -3,7 +3,9 @@ package ru.nstu.labs.client.dialog;
 // модальное диалоговое окно на джаваfx добавление новой партии или редактирование существующей
 import java.time.LocalDate;
 import java.util.List;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
@@ -103,51 +105,52 @@ public class BatchEditDialog extends Dialog<Batch> {
 
     getDialogPane().setContent(grid);
 
-    setResultConverter( // преобразование результата и валидация
-        dialogButton -> {
-          if (dialogButton
-              == saveButtonType) { // нажата кнопка сохранить строка кол-ва парсится в инт при
-            // нечисловом приравнивается к нулю
-            int qty = 0;
-            try {
-              qty = Integer.parseInt(quantityField.getText().trim());
-            } catch (NumberFormatException ignored) {
-            }
+    getDialogPane()
+        .lookupButton(saveButtonType)
+        .addEventFilter(
+            ActionEvent.ACTION,
+            event -> {
+              try {
+                List<String> errors = buildBatch().validate();
+                if (!errors.isEmpty()) {
+                  event.consume();
+                  showValidation(String.join(System.lineSeparator(), errors));
+                }
+              } catch (NumberFormatException error) {
+                event.consume();
+                showValidation("Количество должно быть целым числом");
+              }
+            });
+    setResultConverter(button -> button == saveButtonType ? buildBatch() : null);
+  }
 
-            Batch
-                batch; // В зависимости от значения typeBox вызывается конструктор ImportedBatch или
-            // Batch
-            if ("Импортная партия".equals(typeBox.getValue())) {
-              batch =
-                  new ImportedBatch(
-                      skuField.getText().trim(),
-                      nameField.getText().trim(),
-                      qty,
-                      cellField.getText().trim(),
-                      datePicker.getValue(),
-                      countryField.getText().trim(),
-                      customsCodeField.getText().trim(),
-                      noteField.getText().trim(),
-                      LocalDate.now());
-            } else {
-              batch =
-                  new Batch(
-                      skuField.getText().trim(),
-                      nameField.getText().trim(),
-                      qty,
-                      cellField.getText().trim(),
-                      datePicker.getValue(),
-                      noteField.getText().trim(),
-                      LocalDate.now());
-            }
+  private Batch buildBatch() {
+    String sku = skuField.getText().trim();
+    String name = nameField.getText().trim();
+    int quantity = Integer.parseInt(quantityField.getText().trim());
+    String cell = cellField.getText().trim();
+    LocalDate deliveryDate = datePicker.getValue();
+    String note = noteField.getText().trim();
+    LocalDate updated = LocalDate.now();
+    if ("Импортная партия".equals(typeBox.getValue())) {
+      return new ImportedBatch(
+          sku,
+          name,
+          quantity,
+          cell,
+          deliveryDate,
+          countryField.getText().trim(),
+          customsCodeField.getText().trim(),
+          note,
+          updated);
+    }
+    return new Batch(sku, name, quantity, cell, deliveryDate, note, updated);
+  }
 
-            List<String> errors = batch.validate(); // валидация на пустые строки итд
-            if (!errors.isEmpty()) {
-              return null;
-            }
-            return batch;
-          }
-          return null;
-        });
+  private void showValidation(String message) {
+    Alert alert = new Alert(Alert.AlertType.ERROR, message);
+    alert.initOwner(getDialogPane().getScene().getWindow());
+    alert.setHeaderText("Проверьте данные партии");
+    alert.showAndWait();
   }
 }

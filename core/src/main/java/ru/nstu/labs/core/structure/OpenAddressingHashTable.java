@@ -31,7 +31,9 @@ public class OpenAddressingHashTable<K, V> {
   private int size; // Число реально занятых ячеек (OCCUPIED)
   private int deletedCount; // Число удаленных ячеек (DELETED)
 
-  @SuppressWarnings("unchecked")  //Java, успокойся. Я знаю, что делаю, этот код написан осознанно. Выключи для этого конструктора жёлтые предупреждения и не ругайся
+  @SuppressWarnings(
+      "unchecked") // Java, успокойся. Я знаю, что делаю, этот код написан осознанно. Выключи для
+  // этого конструктора жёлтые предупреждения и не ругайся
   public OpenAddressingHashTable(int initialCapacity, double loadFactor) {
     if (initialCapacity <= 0) {
       throw new IllegalArgumentException("Емкость должна быть положительной");

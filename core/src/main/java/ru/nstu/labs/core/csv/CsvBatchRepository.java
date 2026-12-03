@@ -39,7 +39,8 @@ public class CsvBatchRepository {
     }
 
     int total = lines.size();
-    for (int i = 1; i < total; i++) {
+    int firstDataLine = HEADER.equalsIgnoreCase(lines.getFirst().strip()) ? 1 : 0;
+    for (int i = firstDataLine; i < total; i++) {
       String line = lines.get(i);
       int lineNumber = i + 1;
       if (!line.isBlank()) {
