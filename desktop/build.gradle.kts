@@ -18,4 +18,3 @@ dependencies {
 application {
     mainClass.set("ru.nstu.labs.desktop.EmbeddedWarehouseApp")
 }
-

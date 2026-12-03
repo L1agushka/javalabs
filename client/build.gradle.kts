@@ -31,4 +31,3 @@ tasks.register<JavaExec>("runLegacy") {
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("ru.nstu.labs.client.App")
 }
-

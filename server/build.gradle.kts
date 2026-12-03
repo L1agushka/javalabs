@@ -14,4 +14,3 @@ dependencies {
 tasks.bootJar {
     archiveClassifier.set("boot")
 }
-
