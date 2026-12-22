@@ -57,6 +57,11 @@ class WarehouseController {
     return warehouse.delete(sku);
   }
 
+  @PostMapping("/store/generate")
+  int generate(@RequestParam int count) throws IOException {
+    return warehouse.generate(count);
+  }
+
   @GetMapping("/store/probe")
   Probe lookup(@RequestParam String sku) {
     return warehouse.lookup(sku);

@@ -3,6 +3,7 @@ package ru.nstu.labs.core.structure;
 import java.time.LocalDate;
 import java.util.Random;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import ru.nstu.labs.core.model.ArchivedBatch;
 import ru.nstu.labs.core.model.Batch;
 import ru.nstu.labs.core.model.ImportedBatch;
@@ -20,11 +21,12 @@ public final class BatchGenerator {
 
   private BatchGenerator() {}
 
-  /**
-   * Генерирует N партий и передает их в consumer. При сигнале отмены (Thread.interrupted)
-   * немедленно прерывает генерацию.
-   */
   public static int generate(int count, Consumer<Batch> consumer) throws InterruptedException {
+    return generate(count, i -> String.format("SKU-%06d", i), consumer);
+  }
+
+  public static int generate(int count, IntFunction<String> skuForIndex, Consumer<Batch> consumer)
+      throws InterruptedException {
     Random random = new Random();
     int created = 0;
 
@@ -33,7 +35,7 @@ public final class BatchGenerator {
         throw new InterruptedException("Генерация отменена пользователем");
       }
 
-      String sku = String.format("SKU-%06d", i);
+      String sku = skuForIndex.apply(i);
       String name = PRODUCTS[random.nextInt(PRODUCTS.length)] + " #" + (100 + random.nextInt(900));
       int qty = 1 + random.nextInt(500);
       String cell =
@@ -44,15 +46,12 @@ public final class BatchGenerator {
       Batch batch;
 
       if (typeSelector < 20) {
-        // 20% архивных
         batch = new ArchivedBatch(sku, name, qty, cell, date);
       } else if (typeSelector < 50) {
-        // 30% импортных
         String country = COUNTRIES[random.nextInt(COUNTRIES.length)];
         String customsCode = String.format("%010d", 8471000000L + random.nextInt(999999));
         batch = new ImportedBatch(sku, name, qty, cell, date, country, customsCode);
       } else {
-        // 50% базовых
         batch = new Batch(sku, name, qty, cell, date);
       }
 

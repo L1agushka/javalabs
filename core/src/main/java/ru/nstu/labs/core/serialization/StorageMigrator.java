@@ -3,7 +3,6 @@ package ru.nstu.labs.core.serialization;
 import java.time.LocalDate;
 import ru.nstu.labs.core.model.Batch;
 
-/** Последовательные, изолированные шаги миграции формата склада. */
 public final class StorageMigrator {
   public static final String DEFAULT_NOTE = "Заметка не указана";
 

@@ -132,39 +132,35 @@ public class HashTableCanvas extends Canvas {
       int probeStep,
       boolean isSelected) {
 
-    // Фоновая заливка под темно-оранжевую палитру
     Color bg =
         switch (bucket.state()) {
-          case EMPTY -> Color.web("#1c1917"); // графит
-          case OCCUPIED -> Color.web("#26201b"); // глубокий кофейно-шоколадный
-          case DELETED -> Color.web("#331616"); // приглушенный бордовый
+          case EMPTY -> Color.web("#1c1917");
+          case OCCUPIED -> Color.web("#26201b");
+          case DELETED -> Color.web("#331616");
         };
 
     gc.setFill(bg);
     gc.fillRoundRect(x, y, CELL_WIDTH, CELL_HEIGHT, 8, 8);
 
-    // Рамки ячеек
     if (isSelected || isTargetHit) {
-      gc.setStroke(Color.web("#ea580c")); // Цитрусовый оранжевый
+      gc.setStroke(Color.web("#ea580c"));
       gc.setLineWidth(2.8);
     } else if (isVisited) {
-      gc.setStroke(Color.web("#f59e0b")); // Янтарный
+      gc.setStroke(Color.web("#f59e0b"));
       gc.setLineWidth(2.2);
     } else if (bucket.state() == NodeState.OCCUPIED) {
-      gc.setStroke(Color.web("#443528")); // Спокойная янтарная рамка
+      gc.setStroke(Color.web("#443528"));
       gc.setLineWidth(1.2);
     } else {
-      gc.setStroke(Color.web("#292524")); // Тонкая граница для пустых
+      gc.setStroke(Color.web("#292524"));
       gc.setLineWidth(1.0);
     }
     gc.strokeRoundRect(x, y, CELL_WIDTH, CELL_HEIGHT, 8, 8);
 
-    // Индекс [i]
     gc.setFill(Color.web("#78716c"));
     gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 10));
     gc.fillText("[" + bucket.index() + "]", x + 8, y + 15);
 
-    // Бейдж шага пробы #1
     if (isVisited) {
       gc.setFill(isTargetHit ? Color.web("#ea580c") : Color.web("#f59e0b"));
       gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 11));
@@ -172,19 +168,16 @@ public class HashTableCanvas extends Canvas {
     }
 
     if (bucket.state() == NodeState.OCCUPIED && bucket.value() != null) {
-      // 1. Полный артикул SKU (крупно и золотисто-янтарно)
       gc.setFill(Color.web("#fbbf24"));
       gc.setFont(Font.font("Monospace", FontWeight.BOLD, 11.5));
       gc.fillText(bucket.key(), x + 8, y + 36);
 
-      // 2. Наименование товара
       gc.setFill(Color.web("#e7e5e4"));
       gc.setFont(Font.font("SansSerif", FontWeight.NORMAL, 10));
       String name = bucket.value().getName();
       if (name.length() > 16) name = name.substring(0, 15) + "…";
       gc.fillText(name, x + 8, y + 53);
 
-      // 3. Количество и ячейка
       gc.setFill(Color.web("#a8a29e"));
       gc.setFont(Font.font("Monospace", FontWeight.NORMAL, 9.5));
       gc.fillText(

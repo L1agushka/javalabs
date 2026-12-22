@@ -4,9 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
@@ -53,19 +52,11 @@ class HttpWarehouseClientTest {
             Thread.currentThread().interrupt();
           }
         });
-    int unusedPort;
-    try (var socket = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
-      unusedPort = socket.getLocalPort();
-    }
+    server.start();
     try (var api =
-        new HttpWarehouseClient(
-            "http://127.0.0.1:" + unusedPort, Duration.ofSeconds(2), Duration.ofSeconds(4))) {
+        new HttpWarehouseClient(address, Duration.ofSeconds(2), Duration.ofMillis(200))) {
       IOException error = assertThrows(IOException.class, api::snapshot);
-      String message = error.getMessage();
-      assertTrue(
-          message.startsWith("Сервер недоступен")
-              || message.startsWith("Сервер не ответил вовремя"),
-          error::getMessage);
+      assertTrue(error.getMessage().startsWith("Сервер не ответил вовремя"), error::getMessage);
     }
   }
 
@@ -96,7 +87,8 @@ class HttpWarehouseClientTest {
         "/api/batches",
         exchange -> {
           try (exchange) {
-            boolean valid = "name=%D0%96%20%2B%20X".equals(exchange.getRequestURI().getRawQuery());
+            String query = exchange.getRequestURI().getRawQuery();
+            boolean valid = "name=Ж + X".equals(URLDecoder.decode(query, StandardCharsets.UTF_8));
             byte[] body = "[]".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(valid ? 200 : 400, body.length);
             exchange.getResponseBody().write(body);
@@ -105,6 +97,55 @@ class HttpWarehouseClientTest {
     server.start();
     try (var api = new HttpWarehouseClient(address)) {
       assertTrue(api.findAll(Map.of("name", "Ж + X")).isEmpty());
+    }
+  }
+
+  @Test
+  void generatesBatchesByPostingCountToServer() throws Exception {
+    server.createContext(
+        "/api/store/generate",
+        exchange -> {
+          try (exchange) {
+            boolean valid =
+                "POST".equals(exchange.getRequestMethod())
+                    && "count=30".equals(exchange.getRequestURI().getQuery());
+            byte[] body = "30".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(valid ? 200 : 400, body.length);
+            exchange.getResponseBody().write(body);
+          }
+        });
+    server.start();
+    try (var api = new HttpWarehouseClient(address)) {
+      assertEquals(30, api.generate(30));
+    }
+  }
+
+  @Test
+  void transfersBinaryFilesWithoutTextConversion() throws Exception {
+    byte[] file = {0, 42, -128, -1};
+    server.createContext(
+        "/api/import",
+        exchange -> {
+          try (exchange) {
+            boolean matches =
+                java.util.Arrays.equals(file, exchange.getRequestBody().readAllBytes())
+                    && "POST".equals(exchange.getRequestMethod())
+                    && "format=bin".equals(exchange.getRequestURI().getQuery());
+            exchange.sendResponseHeaders(matches ? 204 : 400, -1);
+          }
+        });
+    server.createContext(
+        "/api/export",
+        exchange -> {
+          try (exchange) {
+            exchange.sendResponseHeaders(200, file.length);
+            exchange.getResponseBody().write(file);
+          }
+        });
+    server.start();
+    try (var api = new HttpWarehouseClient(address)) {
+      api.importData("bin", file);
+      assertArrayEquals(file, api.exportData("bin", 3));
     }
   }
 

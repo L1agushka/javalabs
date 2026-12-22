@@ -4,7 +4,6 @@
     -fx-background-color: #121214;
 }
 
-/* Таблица и просторный масштаб строк */
 .table-view {
     -fx-background-color: #16161a;
     -fx-border-color: #27272a;
@@ -58,7 +57,6 @@
     -fx-padding: 0 10 0 10;
 }
 
-/* Кнопки */
 .button {
     -fx-background-color: #27272a;
     -fx-text-fill: #e4e4e7;
@@ -96,7 +94,6 @@
     -fx-padding: 12 16 12 16;
 }
 
-/* Бейджи в единой теплой палитре без кислотных оттенков */
 .badge {
     -fx-padding: 4 10 4 10;
     -fx-background-radius: 6;
@@ -106,28 +103,24 @@
     -fx-font-weight: bold;
 }
 
-/* БАЗОВАЯ — спокойный матовый графит */
 .badge-base {
     -fx-background-color: #242429;
     -fx-border-color: #3f3f46;
     -fx-text-fill: #e4e4e7;
 }
 
-/* ИМПОРТ — глубокий теплый янтарь под цвет темы */
 .badge-imported {
     -fx-background-color: #382012;
     -fx-border-color: #7c2d12;
     -fx-text-fill: #fb923c;
 }
 
-/* АРХИВ — приглушенный нейтральный пепел */
 .badge-archived {
     -fx-background-color: #1c1917;
     -fx-border-color: #292524;
     -fx-text-fill: #78716c;
 }
 
-/* ScrollPane и убирание артефактов */
 .scroll-pane {
     -fx-background-color: transparent;
     -fx-background: transparent;

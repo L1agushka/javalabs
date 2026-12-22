@@ -27,9 +27,8 @@ public class BenchmarkService {
   private String runConcurrencyExperiment() {
     int threadCount = 4;
     int itemsPerThread = 2500;
-    int totalExpected = threadCount * itemsPerThread; // 10000
+    int totalExpected = threadCount * itemsPerThread;
 
-    // Опыт А: Незащищенная таблица (Data Race)
     OpenAddressingHashTable<String, Batch> unsafeTable = new OpenAddressingHashTable<>(32768, 0.75);
     Thread[] unsafeThreads = new Thread[threadCount];
 
@@ -63,7 +62,6 @@ public class BenchmarkService {
       }
     }
 
-    // Опыт Б: Защищенная таблица (Synchronized)
     SynchronizedHashTable<String, Batch> safeTable = new SynchronizedHashTable<>(32768, 0.75);
     Thread[] safeThreads = new Thread[threadCount];
 
@@ -134,12 +132,10 @@ public class BenchmarkService {
         batches[i] = new Batch(keys[i], "Товар " + i, 10, "A-1", LocalDate.now());
       }
 
-      // Прогрев JVM
       OpenAddressingHashTable<String, Batch> warmTable = new OpenAddressingHashTable<>();
       for (int i = 0; i < Math.min(2000, n); i++) warmTable.put(keys[i], batches[i]);
       System.gc();
 
-      // 1. Тест собственной структуры
       OpenAddressingHashTable<String, Batch> customTable = new OpenAddressingHashTable<>();
 
       long t0 = System.nanoTime();
@@ -156,7 +152,6 @@ public class BenchmarkService {
 
       System.gc();
 
-      // 2. Тест java.util.HashMap
       HashMap<String, Batch> javaMap = new HashMap<>();
 
       t0 = System.nanoTime();

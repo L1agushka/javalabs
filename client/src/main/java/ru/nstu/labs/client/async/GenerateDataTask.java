@@ -33,7 +33,6 @@ public class GenerateDataTask extends Task<List<Batch>> {
           generatedList.add(batch);
           counter[0]++;
 
-          // Обновляем прогресс каждые 10 элементов или на финише
           if (counter[0] % 10 == 0 || counter[0] == totalCount) {
             updateProgress(counter[0], totalCount);
             updateMessage(String.format("Сгенерировано %d из %d...", counter[0], totalCount));

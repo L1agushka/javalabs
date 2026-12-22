@@ -1,18 +1,3 @@
-// некая посылка которая записывается в файл и в ней три поля
-// версион (версия), капасити (емкость хеш), айтемс (списсок партий)
-// Экспорт получается упаковывает в этот объект, импорт распаковывает
-//
-// :)
-
-// кратенько для себя напишу
-// Эскпорт
-// наша кнопочка в GUI -> StorageData Собирается из таблички -> serializer.save() в JSON или BIN ->
-// записываем в файл
-// импорт
-// наша кнопочка в GUI -> serializer.load() из JSON или BIN -> StorageData распаковывается ->
-// StorageData в табличку
-// ВОТ И ВЕСЬ СЕКРЕТИК
-
 package ru.nstu.labs.core.serialization;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -77,7 +62,6 @@ public class StorageData implements Serializable {
     return items;
   }
 
-  /** Формирует совместимый снимок для старой схемы с осознанной потерей новых полей. */
   public StorageData downgradeTo(int targetVersion) {
     if (targetVersion < 1 || targetVersion > CURRENT_VERSION)
       throw new IllegalArgumentException("Неизвестная версия схемы: " + targetVersion);

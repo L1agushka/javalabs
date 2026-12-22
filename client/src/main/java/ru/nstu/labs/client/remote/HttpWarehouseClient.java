@@ -4,16 +4,14 @@ import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import io.ktor.client.network.sockets.ConnectTimeoutException;
+import io.ktor.client.plugins.HttpRequestTimeoutException;
 import java.io.IOException;
 import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.UnknownHostException;
-import java.net.http.HttpClient;
-import java.net.http.HttpConnectTimeoutException;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.channels.UnresolvedAddressException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -33,7 +31,7 @@ public final class HttpWarehouseClient implements WarehouseApi, AutoCloseable {
           .registerModule(new JavaTimeModule())
           .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
   private final URI base;
-  private final HttpClient http;
+  private final KtorTransport transport;
 
   public HttpWarehouseClient(String address) {
     this(address, Duration.ofSeconds(5), Duration.ofSeconds(12));
@@ -57,11 +55,8 @@ public final class HttpWarehouseClient implements WarehouseApi, AutoCloseable {
       throw new IllegalArgumentException(
           "Укажите адрес сервера, например http://127.0.0.1:8080", error);
     }
-    this.requestTimeout = requestTimeout;
-    http = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
+    transport = new KtorTransport(connectTimeout, requestTimeout);
   }
-
-  private final Duration requestTimeout;
 
   @Override
   public List<BatchDto> findAll(Map<String, String> filters) throws IOException {
@@ -98,6 +93,12 @@ public final class HttpWarehouseClient implements WarehouseApi, AutoCloseable {
   @Override
   public Probe delete(String sku) throws IOException {
     return readProbe("DELETE", batchPath(sku), null, 200);
+  }
+
+  @Override
+  public int generate(int count) throws IOException {
+    byte[] body = send("POST", "/api/store/generate?count=" + count, null, null, 200);
+    return decode(body, mapper.constructType(Integer.class));
   }
 
   @Override
@@ -145,24 +146,13 @@ public final class HttpWarehouseClient implements WarehouseApi, AutoCloseable {
 
   private byte[] send(String method, String path, byte[] data, String contentType, int expected)
       throws IOException {
-    var request =
-        HttpRequest.newBuilder(base.resolve(path))
-            .timeout(requestTimeout)
-            .header(
-                "Accept", "application/json, application/problem+json, application/octet-stream")
-            .method(
-                method,
-                data == null
-                    ? HttpRequest.BodyPublishers.noBody()
-                    : HttpRequest.BodyPublishers.ofByteArray(data));
-    if (contentType != null) request.header("Content-Type", contentType);
-    HttpResponse<byte[]> response;
+    KtorTransport.Response response;
     try {
-      response = http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
-    } catch (HttpConnectTimeoutException error) {
+      response = transport.exchange(method, base.resolve(path).toString(), data, contentType);
+    } catch (ConnectTimeoutException error) {
       throw new IOException(
           "Сервер недоступен по адресу " + base + ". Истекло время подключения", error);
-    } catch (HttpTimeoutException error) {
+    } catch (HttpRequestTimeoutException | SocketTimeoutException error) {
       throw new IOException(
           "Сервер не ответил вовремя. Обновите список перед повтором операции", error);
     } catch (ConnectException | UnknownHostException error) {
@@ -171,25 +161,23 @@ public final class HttpWarehouseClient implements WarehouseApi, AutoCloseable {
     } catch (InterruptedException error) {
       Thread.currentThread().interrupt();
       throw new IOException("Ожидание ответа прервано", error);
+    } catch (UnresolvedAddressException error) {
+      throw new IOException("Не удалось найти сервер " + base.getHost(), error);
     } catch (IOException error) {
-      if (error.getCause() instanceof UnresolvedAddressException) {
-        throw new IOException("Не удалось найти сервер " + base.getHost(), error);
-      }
       throw new IOException(
           "Связь с сервером потеряна. Проверьте соединение и обновите список", error);
     }
-    if (response.statusCode() != expected) throw problem(response);
-    return response.body();
+    if (response.getStatus() != expected) throw problem(response);
+    return response.getBytes();
   }
 
-  private IOException problem(HttpResponse<byte[]> response) {
-    String prefix = "HTTP " + response.statusCode();
+  private IOException problem(KtorTransport.Response response) {
+    String prefix = "HTTP " + response.getStatus();
     try {
-      var root = mapper.readTree(response.body());
+      var root = mapper.readTree(response.getBytes());
       String detail = root == null ? "" : root.path("detail").asText("");
       if (!detail.isBlank()) return new IOException(prefix + " · " + detail);
     } catch (IOException ignored) {
-      // Веб-сервер или прокси может вернуть страницу HTML вместо ProblemDetail.
     }
     return new IOException(prefix + " · Сервер отклонил запрос или вернул неожиданный ответ");
   }
@@ -204,6 +192,6 @@ public final class HttpWarehouseClient implements WarehouseApi, AutoCloseable {
 
   @Override
   public void close() {
-    http.shutdownNow();
+    transport.close();
   }
 }

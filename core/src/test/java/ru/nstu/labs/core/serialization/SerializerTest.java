@@ -88,18 +88,15 @@ class SerializerTest {
     StorageData loaded = jsonSerializer.load(file);
     List<Batch> items = loaded.getItems();
 
-    // Базовая
     assertInstanceOf(Batch.class, items.get(0));
     assertFalse(items.get(0) instanceof ArchivedBatch);
     assertFalse(items.get(0) instanceof ImportedBatch);
 
-    // Архивная
     assertInstanceOf(ArchivedBatch.class, items.get(1));
     ArchivedBatch archived = (ArchivedBatch) items.get(1);
     assertThrows(UnsupportedOperationException.class, () -> archived.setQuantity(999));
     assertThrows(UnsupportedOperationException.class, () -> archived.setName("Новое имя"));
 
-    // Импортная
     assertInstanceOf(ImportedBatch.class, items.get(2));
     ImportedBatch imported = (ImportedBatch) items.get(2);
     assertEquals("Германия", imported.getCountry());

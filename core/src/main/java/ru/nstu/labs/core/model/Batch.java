@@ -31,10 +31,8 @@ public class Batch implements Editable, Serializable {
   protected String cell;
   protected LocalDate deliveryDate;
 
-  /** Заметка кладовщика; добавлена в схеме v2. */
   protected String note;
 
-  /** Дата последней актуализации карточки; добавлена в схеме v3. */
   protected LocalDate lastUpdated;
 
   @JsonCreator
@@ -115,7 +113,6 @@ public class Batch implements Editable, Serializable {
     this.lastUpdated = lastUpdated;
   }
 
-  /** Служебный метод мигратора: не является пользовательским редактированием. */
   public void applyMigrationDefaults(String migratedNote, LocalDate migratedLastUpdated) {
     if (note == null) note = migratedNote;
     if (lastUpdated == null) lastUpdated = migratedLastUpdated;

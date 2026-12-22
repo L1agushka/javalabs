@@ -6,6 +6,8 @@ import java.util.Map;
 import ru.nstu.labs.core.structure.OpenAddressingHashTable.NodeState;
 
 public interface WarehouseApi {
+  int MAX_GENERATED_BATCHES = 100_000;
+
   record Probe(
       BatchDto batch,
       boolean found,
@@ -29,6 +31,8 @@ public interface WarehouseApi {
   Probe update(String sku, BatchDto batch) throws IOException;
 
   Probe delete(String sku) throws IOException;
+
+  int generate(int count) throws IOException;
 
   Snapshot snapshot() throws IOException;
 

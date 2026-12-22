@@ -1,6 +1,11 @@
 plugins {
     application
+    kotlin("jvm") version "2.2.21"
     id("org.openjfx.javafxplugin") version "0.1.0"
+}
+
+kotlin {
+    jvmToolchain(21)
 }
 
 javafx {
@@ -10,6 +15,7 @@ javafx {
 
 dependencies {
     implementation(project(":core"))
+    implementation("io.ktor:ktor-client-cio:3.3.3")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.0")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.0")
     testImplementation(platform("org.junit:junit-bom:5.10.2"))

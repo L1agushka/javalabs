@@ -2,10 +2,6 @@ package ru.nstu.labs.core.structure;
 
 import java.util.function.BiConsumer;
 
-/**
- * Потокобезопасная обертка для OpenAddressingHashTable. Все операции чтения и мутации
- * синхронизированы через монитор объекта.
- */
 public class SynchronizedHashTable<K, V> {
 
   private final OpenAddressingHashTable<K, V> table;

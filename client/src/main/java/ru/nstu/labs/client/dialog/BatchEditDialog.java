@@ -1,6 +1,5 @@
 package ru.nstu.labs.client.dialog;
 
-// модальное диалоговое окно на джаваfx добавление новой партии или редактирование существующей
 import java.time.LocalDate;
 import java.util.List;
 import javafx.event.ActionEvent;
@@ -9,7 +8,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.DatePicker; // поля графических компонентов
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -29,9 +28,7 @@ public class BatchEditDialog extends Dialog<Batch> {
   private final TextField customsCodeField = new TextField();
   private final TextField noteField = new TextField();
 
-  public BatchEditDialog(
-      Batch existing) { // конструктор принимает параметр Batch existing если передан нул диалог
-    // открывается в режиме создания, если обьект - редактирования
+  public BatchEditDialog(Batch existing) {
     setTitle(existing == null ? "Добавление партии" : "Редактирование партии");
     setHeaderText(
         existing == null ? "Введите параметры новой партии" : "Измените параметры партии");
@@ -40,11 +37,9 @@ public class BatchEditDialog extends Dialog<Batch> {
     getDialogPane().getButtonTypes().addAll(saveButtonType, ButtonType.CANCEL);
 
     GridPane grid = new GridPane();
-    grid.setHgap(10); // компоновка кнопок
+    grid.setHgap(10);
     grid.setVgap(10);
     grid.setPadding(new Insets(20, 150, 10, 10));
-    // управление полями ввода если выбрана импортная партия поля страна и таможенный код
-    // разблокируются
     typeBox.getItems().addAll("Базовая партия", "Импортная партия");
     typeBox.setValue("Базовая партия");
 
@@ -76,25 +71,17 @@ public class BatchEditDialog extends Dialog<Batch> {
     grid.add(customsCodeField, 1, 7);
     grid.add(new Label("Заметка:"), 0, 8);
     grid.add(noteField, 1, 8);
-    // предзаполнение формы в режиме редактирования
     if (existing != null) {
-      typeBox.setDisable(true); // запрещает менять тип уже сущ. партии
+      typeBox.setDisable(true);
       skuField.setText(existing.getSku());
-      skuField.setDisable(
-          true); // артикул блокируется от изменения тк он выступает уникальным идентификатором
-      // партии в equals и hashCode
+      skuField.setDisable(true);
       nameField.setText(existing.getName());
       quantityField.setText(String.valueOf(existing.getQuantity()));
       cellField.setText(existing.getCell());
       datePicker.setValue(existing.getDeliveryDate());
       noteField.setText(existing.getNote());
 
-      if (existing
-          instanceof
-          ImportedBatch
-                  imported) { // одновременно проверяет тип и обьявляет типизированную переменную
-        // imported без явного приведения (ImportedBatch) existing. Если
-        // партия импортная заполняются поля страны и таможенного кода.
+      if (existing instanceof ImportedBatch imported) {
         typeBox.setValue("Импортная партия");
         countryField.setDisable(false);
         customsCodeField.setDisable(false);

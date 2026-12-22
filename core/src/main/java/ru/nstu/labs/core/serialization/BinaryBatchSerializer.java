@@ -1,7 +1,3 @@
-// реализуем тут Serializer для бинарного форматика через ObjectOutputStream и ObjectInputStream
-// save записывет объект StorageData ПОТОКОМ БАЙтов (WriteObject))
-// load проверяет на пустоту как всегда, читает объект и версию чекает
-
 package ru.nstu.labs.core.serialization;
 
 import java.io.*;
@@ -9,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class BinaryBatchSerializer implements Serializer<StorageData> {
-  private static final int MAGIC = 0x4A4C4142; // JLAB
+  private static final int MAGIC = 0x4A4C4142;
 
   @Override
   public String format() {
@@ -70,7 +66,6 @@ public class BinaryBatchSerializer implements Serializer<StorageData> {
         headerVersion = 1;
       }
       try (ObjectInputStream ois = new ObjectInputStream(raw)) {
-        // BIN теперь принимается и по HTTP. Разрешены только классы формата склада.
         ois.setObjectInputFilter(
             ObjectInputFilter.Config.createFilter(
                 "maxdepth=20;maxrefs=500000;maxarray=100000;maxbytes=10000000;"
@@ -116,6 +111,6 @@ public class BinaryBatchSerializer implements Serializer<StorageData> {
       int magic = in.readInt();
       if (magic == MAGIC) return in.readInt();
     }
-    return 1; // бинарные файлы ЛР3 не имели заголовка
+    return 1;
   }
 }

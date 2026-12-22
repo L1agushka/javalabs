@@ -58,6 +58,26 @@ class WarehouseControllerTest {
   }
 
   @Test
+  void generationAppendsUniqueBatchesAndRejectsInvalidCounts() throws Exception {
+    mvc.perform(
+            post(PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(BATCH.replace("91005", "SKU-000001")))
+        .andExpect(status().isCreated());
+    mvc.perform(post("/api/store/generate").param("count", "30"))
+        .andExpect(status().isOk())
+        .andExpect(content().string("30"));
+    mvc.perform(post("/api/store/generate").param("count", "2"))
+        .andExpect(status().isOk())
+        .andExpect(content().string("2"));
+    mvc.perform(post("/api/store/generate").param("count", "0"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    mvc.perform(get(PATH + "/SKU-000001")).andExpect(jsonPath("$.quantity").value(12));
+    mvc.perform(get("/api/store/snapshot")).andExpect(jsonPath("$.size").value(33));
+  }
+
+  @Test
   void validationAndConflictAreProblemDetails() throws Exception {
     mvc.perform(
             post(PATH).contentType(MediaType.APPLICATION_JSON).content(BATCH.replace("12", "-1")))

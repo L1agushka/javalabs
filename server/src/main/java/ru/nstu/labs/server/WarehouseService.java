@@ -7,6 +7,7 @@ import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -26,6 +27,7 @@ import ru.nstu.labs.core.serialization.BinaryBatchSerializer;
 import ru.nstu.labs.core.serialization.JsonBatchSerializer;
 import ru.nstu.labs.core.serialization.Serializer;
 import ru.nstu.labs.core.serialization.StorageData;
+import ru.nstu.labs.core.structure.BatchGenerator;
 import ru.nstu.labs.core.structure.BatchStorage;
 import ru.nstu.labs.core.structure.HashTableBatchStorage;
 import ru.nstu.labs.core.structure.TableResult;
@@ -50,6 +52,7 @@ public class WarehouseService implements WarehouseApi {
   private final ApplicationEventPublisher events;
   private BatchStorage storage;
   private long revision;
+  private long nextGeneratedSku = 1;
 
   WarehouseService(BatchStorage storage, ApplicationEventPublisher events) {
     this.storage = storage;
@@ -130,6 +133,31 @@ public class WarehouseService implements WarehouseApi {
     TableResult<Batch> result = storage.remove(sku);
     if (!result.found()) throw missing(sku);
     return changed(probe(result, storage.capacity()));
+  }
+
+  @Override
+  public synchronized int generate(int count) throws IOException {
+    if (count < 1 || count > MAX_GENERATED_BATCHES) {
+      throw new IllegalArgumentException("Количество должно быть от 1 до " + MAX_GENERATED_BATCHES);
+    }
+    List<Batch> batches = new ArrayList<>(count);
+    try {
+      BatchGenerator.generate(count, i -> nextAvailableSku(), batches::add);
+    } catch (InterruptedException error) {
+      Thread.currentThread().interrupt();
+      throw new IOException("Генерация прервана", error);
+    }
+    batches.forEach(storage::put);
+    publishChange();
+    return batches.size();
+  }
+
+  private String nextAvailableSku() {
+    String sku;
+    do {
+      sku = String.format(Locale.ROOT, "SKU-%06d", nextGeneratedSku++);
+    } while (storage.get(sku).found());
+    return sku;
   }
 
   @Override
@@ -219,7 +247,7 @@ public class WarehouseService implements WarehouseApi {
 
   private static Batch editableInput(BatchDto dto) {
     if (dto == null) throw new IllegalArgumentException("Укажите данные партии");
-    if (dto.type() == Kind.ARCHIVED) throw readOnly("Архивные партии поступают только из файла");
+    if (dto.type() == Kind.ARCHIVED) throw readOnly("Архивную партию нельзя создать вручную");
     Batch batch = dto.toBatch();
     validate(batch);
     return batch;
@@ -247,8 +275,12 @@ public class WarehouseService implements WarehouseApi {
   }
 
   private Probe changed(Probe result) {
-    events.publishEvent(new Changed(++revision));
+    publishChange();
     return result;
+  }
+
+  private void publishChange() {
+    events.publishEvent(new Changed(++revision));
   }
 
   private static WarehouseException missing(String sku) {

@@ -4,19 +4,14 @@ import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 
-/**
- * Хеш-таблица с открытой адресацией и линейным пробированием. Реализована на сырых массивах без
- * использования коллекций java.util.
- */
 public class OpenAddressingHashTable<K, V> {
 
   public enum NodeState {
-    EMPTY, // Ячейка никогда не была занята
-    OCCUPIED, // Ячейка содержит актуальные данные
-    DELETED // Tombstone: элемент удален, цепочка пробирования не прерывается
+    EMPTY,
+    OCCUPIED,
+    DELETED
   }
 
-  /** Снимок одной ячейки для визуализатора Canvas. */
   public record BucketSnapshot<K, V>(int index, NodeState state, K key, V value) {}
 
   private static final int DEFAULT_CAPACITY = 16;
@@ -28,12 +23,10 @@ public class OpenAddressingHashTable<K, V> {
 
   private int capacity;
   private final double loadFactorThreshold;
-  private int size; // Число реально занятых ячеек (OCCUPIED)
-  private int deletedCount; // Число удаленных ячеек (DELETED)
+  private int size;
+  private int deletedCount;
 
-  @SuppressWarnings(
-      "unchecked") // Java, успокойся. Я знаю, что делаю, этот код написан осознанно. Выключи для
-  // этого конструктора жёлтые предупреждения и не ругайся
+  @SuppressWarnings("unchecked")
   public OpenAddressingHashTable(int initialCapacity, double loadFactor) {
     if (initialCapacity <= 0) {
       throw new IllegalArgumentException("Емкость должна быть положительной");
@@ -52,13 +45,11 @@ public class OpenAddressingHashTable<K, V> {
     this(DEFAULT_CAPACITY, DEFAULT_LOAD_FACTOR);
   }
 
-  /** Первичная хеш-функция, отображающая ключ в индекс массива. */
   private int hash(K key) {
     if (key == null) return 0;
     return (key.hashCode() & 0x7fffffff) % capacity;
   }
 
-  /** Вставка / обновление по ключу. */
   public TableResult<V> put(K key, V value) {
     Objects.requireNonNull(key, "Ключ не может быть null");
 
@@ -111,7 +102,6 @@ public class OpenAddressingHashTable<K, V> {
     return put(key, value);
   }
 
-  /** Поиск значения по ключу со сбором статистики проб. */
   public TableResult<V> get(K key) {
     if (key == null || size == 0) {
       return new TableResult<>(null, false, 0, new int[0]);
@@ -137,7 +127,6 @@ public class OpenAddressingHashTable<K, V> {
     return new TableResult<>(null, false, probes, Arrays.copyOf(visited, probes));
   }
 
-  /** Удаление по ключу с выставлением статуса DELETED (tombstone). */
   public TableResult<V> remove(K key) {
     if (key == null || size == 0) {
       return new TableResult<>(null, false, 0, new int[0]);
@@ -169,7 +158,6 @@ public class OpenAddressingHashTable<K, V> {
     return new TableResult<>(null, false, probes, Arrays.copyOf(visited, probes));
   }
 
-  /** Автоматический рехеш: удвоение массива и пересчет позиций всех элементов. */
   @SuppressWarnings("unchecked")
   private void rehash(int newCapacity) {
     K[] oldKeys = this.keys;
@@ -218,7 +206,6 @@ public class OpenAddressingHashTable<K, V> {
     return (double) size / capacity;
   }
 
-  /** Итерация по всем элементам без использования java.util.List. */
   public void forEach(BiConsumer<K, V> action) {
     for (int i = 0; i < capacity; i++) {
       if (states[i] == NodeState.OCCUPIED) {
@@ -227,7 +214,6 @@ public class OpenAddressingHashTable<K, V> {
     }
   }
 
-  /** Экспорт снимка всех ячеек для графической отрисовки в Canvas. */
   @SuppressWarnings("unchecked")
   public BucketSnapshot<K, V>[] getSnapshots() {
     BucketSnapshot<K, V>[] snapshots = new BucketSnapshot[capacity];

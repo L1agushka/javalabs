@@ -25,6 +25,7 @@ import javafx.scene.control.SplitPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -95,6 +96,7 @@ public final class WarehouseWindow implements AutoCloseable {
                 button("Добавить", () -> edit(null)),
                 update,
                 delete,
+                button("Сгенерировать", this::generate),
                 button("Импорт", this::importFile),
                 button("Экспорт", this::exportFile),
                 button("Обновить", this::refresh)),
@@ -288,6 +290,33 @@ public final class WarehouseWindow implements AutoCloseable {
     if (batch == null || !confirm("Удалить партию " + batch.sku() + "?")) return;
     Map<String, String> filters = filters();
     submit(() -> readView(filters, api.delete(batch.sku()), "Партия удалена"), this::render);
+  }
+
+  private void generate() {
+    TextInputDialog dialog = new TextInputDialog("30");
+    dialog.initOwner(stage);
+    dialog.setTitle("Генерация партий");
+    dialog.setHeaderText("Новые партии добавятся в склад");
+    dialog.setContentText("Количество:");
+    dialog
+        .showAndWait()
+        .ifPresent(
+            input -> {
+              int count;
+              try {
+                count = Integer.parseInt(input.strip());
+                if (count < 1 || count > WarehouseApi.MAX_GENERATED_BATCHES) {
+                  throw new NumberFormatException();
+                }
+              } catch (NumberFormatException error) {
+                status.setText("Введите целое число от 1 до " + WarehouseApi.MAX_GENERATED_BATCHES);
+                return;
+              }
+              Map<String, String> filters = filters();
+              submit(
+                  () -> readView(filters, null, "Сгенерировано партий: " + api.generate(count)),
+                  this::render);
+            });
   }
 
   private void probe() {
